@@ -1410,24 +1410,80 @@ process_order(product, 7)
 
 print()
 
-#Практика 3 Иерархия исключений
-#main.py
-from SFMShop.src.models.product import Product
-from SFMShop.src.models.order import Order
-from SFMShop.src.models.exceptions import ValidationError, BusinessLogicError, SFMShopException
-try:
-    product = Product('Монитор',-1000,100)
-except ValidationError as e:
-    print(f'Ошибка валидации: {e}')
+# Практика 3 Иерархия исключений
+# main.py
+# from SFMShop.src.models.product import Product
+# from SFMShop.src.models.order import Order
+# from SFMShop.src.models.exceptions import ValidationError, BusinessLogicError, SFMShopException
+# try:
+#     product = Product('Монитор',-1000,100)
+# except ValidationError as e:
+#     print(f'Ошибка валидации: {e}')
+#
+# try:
+#     product = Product('Ноутбук',20000,10)
+#     product.sell(100)
+# except BusinessLogicError as e:
+#     print(f'Ошибка бизнес-логики: {e}')
+#
+# try:
+#     order = Order('Alex',[])
+# except BusinessLogicError as e:
+#     print(f'Ошибка бизнес-логики: {e}')
 
-try:
-    product = Product('Ноутбук',20000,10)
-    product.sell(100)
-except BusinessLogicError as e:
-    print(f'Ошибка бизнес-логики: {e}')
+# ==================
+# УРОК 28: HTTP-ЗАПРОСЫ И ОТВЕТЫ
+# ==================
 
-try:
-    order = Order('Alex',[])
-except BusinessLogicError as e:
-    print(f'Ошибка бизнес-логики: {e}')
+# Практика: Задание 2 - Мини-роутер запросов SFMShop
+from http import HTTPStatus
 
+# Каталог товаров SFMShop (in-memory)
+PRODUCTS = {
+    1: {"id": 1, "name": "Ноутбук", "price": 50000},
+    2: {"id": 2, "name": "Мышь", "price": 1500},
+}
+
+
+def handle_request(method, path):
+
+    #"GET", "/products"
+    if method == 'GET' and path == '/products':
+        names = ', '.join([i['name'] for i in PRODUCTS.values()])
+        status = HTTPStatus.OK
+        return (status.value, status.phrase, names)
+
+    elif method == 'GET' and path.startswith('/products/'):
+        id = int(path.split('/')[2])
+        if id in PRODUCTS:
+            names = ', '.join(v['name'] for k,v in PRODUCTS.items() if k == id)
+            status = HTTPStatus.OK
+            return (status.value, status.phrase, names)
+        else:
+            status = HTTPStatus.NOT_FOUND
+            return (status.value, status.phrase, f'Статус с {id} не найден')
+
+    elif method == 'POST':
+        status = HTTPStatus.CREATED
+        return (status.value, status.phrase,f'Заказ создан')
+
+    elif method == 'DELETE':
+        id = int(path.split('/')[2])
+        if id in PRODUCTS:
+            status = HTTPStatus.OK
+            return (status.value, status.phrase,f'Товар удален')
+        status = HTTPStatus.NOT_FOUND
+        return (status.value, status.phrase,f'Товар с id = {id} не найден')
+
+sample_requests = [
+    ("GET", "/products"),
+    ("GET", "/products/1"),
+    ("GET", "/products/999"),
+    ("POST", "/orders"),
+    ("DELETE", "/products/2"),
+]
+
+
+for method, path in sample_requests:
+    code, phrase, body = handle_request(method, path)
+    print(f"{method} {path} -> {code} {phrase} | {body}")
